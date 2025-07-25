@@ -30,6 +30,7 @@ namespace QM_CameraPanAndZoom
             public static bool IsInitialized { get; set; } = false;
             public static bool ModZoomTweakEnabled { get; set; } = false;
             public static bool ModPanningEnabled { get; set; } = false;
+            public static bool ModZoomToCursor { get; set; } = false;
         }
 
         private static class CameraConfiguration
@@ -109,6 +110,7 @@ namespace QM_CameraPanAndZoom
         public static void DungeonFinished(IModContext context)
         {
             ModConfiguration.ModZoomTweakEnabled = false;
+            ModConfiguration.ModZoomToCursor = false;
             ModConfiguration.ModPanningEnabled = false;
             ModConfiguration.IsInitialized = false;
             dungeonGameMode = null;
@@ -231,6 +233,8 @@ namespace QM_CameraPanAndZoom
         {
             ModConfiguration.ModZoomTweakEnabled = Plugin.Config.ZoomTweakEnabled;
             ModConfiguration.ModPanningEnabled = Plugin.Config.PanningEnabled;
+            ModConfiguration.ModZoomToCursor = Plugin.Config.ZoomToCursor;
+            Initialize();
 
             if (ModConfiguration.ModPanningEnabled)
             {
@@ -241,6 +245,7 @@ namespace QM_CameraPanAndZoom
             {
                 return;
             }
+
             if (CameraState.LastZoom != GameCamera._lastZoom)
             {
                 if (CameraState.LastZoom > GameCamera._lastZoom)
@@ -253,7 +258,6 @@ namespace QM_CameraPanAndZoom
             }
 
             HandleCameraMovement();
-            Initialize();
         }
 
         private static int CalculateDynamicStep(float currentPPU, bool isZoomingIn)
@@ -486,8 +490,12 @@ namespace QM_CameraPanAndZoom
                         return;
                     }
 
-                    CreateZoomLevelsArray();
-                    UpdateCameraZoomPPU();
+                    if (ModConfiguration.ModZoomTweakEnabled)
+                    {
+                        CreateZoomLevelsArray();
+                        UpdateCameraZoomPPU();
+                    }
+
                     ModConfiguration.IsInitialized = true;
                     Plugin.Logger.Log("Initialized");
 
@@ -589,29 +597,32 @@ namespace QM_CameraPanAndZoom
         {
             if (CameraConfiguration.CameraNeedMoving && dungeonGameMode != null)
             {
-                // Store current camera position before moving
-                Vector3 currentCameraPos = gameCamera.transform.position;
-                CameraConfiguration.StoredCameraPosition = currentCameraPos;
-                CameraState.LastCameraPositionChangeTime = Time.time;
+                if (ModConfiguration.ModZoomToCursor)
+                {
+                    // Store current camera position before moving
+                    Vector3 currentCameraPos = gameCamera.transform.position;
+                    CameraConfiguration.StoredCameraPosition = currentCameraPos;
+                    CameraState.LastCameraPositionChangeTime = Time.time;
 
-                CursorState.MouseWorldPosBefore = MouseScreenToWorldPoint();
+                    CursorState.MouseWorldPosBefore = MouseScreenToWorldPoint();
 
-                // Predict where mouse will be after zoom
-                CursorState.MouseWorldPosAfter = ZoomConfiguration.AlternativeMode ? PredictMouseWorldPositionAfterZoom(ZoomState.NewPPU) : PredictMouseWorldPositionAfterZoom(gameCamera._zoomLevels[gameCamera._currentZoomIndex]);
+                    // Predict where mouse will be after zoom
+                    CursorState.MouseWorldPosAfter = ZoomConfiguration.AlternativeMode ? PredictMouseWorldPositionAfterZoom(ZoomState.NewPPU) : PredictMouseWorldPositionAfterZoom(gameCamera._zoomLevels[gameCamera._currentZoomIndex]);
 
-                // Calculate the difference - this is how much the world point under cursor will shift
-                Vector3 worldShift = CursorState.MouseWorldPosAfter - CursorState.MouseWorldPosBefore;
+                    // Calculate the difference - this is how much the world point under cursor will shift
+                    Vector3 worldShift = CursorState.MouseWorldPosAfter - CursorState.MouseWorldPosBefore;
 
-                // Move camera by the opposite of this shift to keep the same world point under cursor
-                Vector3 targetCameraPos = currentCameraPos - worldShift;
+                    // Move camera by the opposite of this shift to keep the same world point under cursor
+                    Vector3 targetCameraPos = currentCameraPos - worldShift;
 
-                Plugin.Logger.Log($"Predicted mouse world pos after zoom: {CursorState.MouseWorldPosAfter}");
-                Plugin.Logger.Log($"Mouse world pos before zoom: {CursorState.MouseWorldPosBefore}");
-                Plugin.Logger.Log($"World shift: {worldShift}");
-                Plugin.Logger.Log($"Target camera pos: {targetCameraPos}");
+                    Plugin.Logger.Log($"Predicted mouse world pos after zoom: {CursorState.MouseWorldPosAfter}");
+                    Plugin.Logger.Log($"Mouse world pos before zoom: {CursorState.MouseWorldPosBefore}");
+                    Plugin.Logger.Log($"World shift: {worldShift}");
+                    Plugin.Logger.Log($"Target camera pos: {targetCameraPos}");
 
-                // Move camera to compensate for the zoom shift
-                gameCamera.MoveCameraToPosition(targetCameraPos, CameraConfiguration.CameraMoveSpeed);
+                    // Move camera to compensate for the zoom shift
+                    gameCamera.MoveCameraToPosition(targetCameraPos, CameraConfiguration.CameraMoveSpeed);
+                }
 
                 // Set camera mode if needed
                 gameCamera.SetCameraMode(CameraMode.BorderMove);
