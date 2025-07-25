@@ -48,3 +48,6 @@ Thanks to NBK_RedSpy, Crynano and all the people who make their code open source
 ## 1.0 (80b5b96)
 * Initial release
 
+## 1.1 (aca15ad)
+* Add: Option to zoom to cursor mode
+* Fix: Panning wasn't working if zoom was disabled
