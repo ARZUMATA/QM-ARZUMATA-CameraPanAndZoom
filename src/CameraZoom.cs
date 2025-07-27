@@ -234,6 +234,18 @@ namespace QM_CameraPanAndZoom
             ModConfiguration.ModZoomTweakEnabled = Plugin.Config.ZoomTweakEnabled;
             ModConfiguration.ModPanningEnabled = Plugin.Config.PanningEnabled;
             ModConfiguration.ModZoomToCursor = Plugin.Config.ZoomToCursor;
+
+            if (CameraState.LastZoom != GameCamera._lastZoom)
+            {
+                if (CameraState.LastZoom > GameCamera._lastZoom)
+                {
+                    // Zoom in
+                    //cameraNeedMoving = true;
+                }
+
+                CameraState.LastZoom = GameCamera._lastZoom;
+            }
+
             Initialize();
 
             if (ModConfiguration.ModPanningEnabled)
@@ -246,16 +258,6 @@ namespace QM_CameraPanAndZoom
                 return;
             }
 
-            if (CameraState.LastZoom != GameCamera._lastZoom)
-            {
-                if (CameraState.LastZoom > GameCamera._lastZoom)
-                {
-                    // Zoom in
-                    //cameraNeedMoving = true;
-                }
-
-                CameraState.LastZoom = GameCamera._lastZoom;
-            }
 
             HandleCameraMovement();
         }
