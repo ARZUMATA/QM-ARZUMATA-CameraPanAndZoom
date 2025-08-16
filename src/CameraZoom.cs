@@ -16,8 +16,6 @@ namespace QM_CameraPanAndZoom
     internal class CameraZoom
     {
         private static DungeonGameMode dungeonGameMode = null;
-        private static GameCamera gameCamera = null;
-        private static Camera camera = null;
 
         private static class CursorState
         {
@@ -218,7 +216,7 @@ namespace QM_CameraPanAndZoom
         {
             // Get current PPU as old value
             ZoomState.OldPPU = dungeonGameMode.GameCamera._pixelPerfectCamera.assetsPPU;
-            ZoomState.NewPPU = gameCamera._zoomLevels[newZoomIndex];
+            ZoomState.NewPPU = dungeonGameMode.GameCamera._zoomLevels[newZoomIndex];
 
             CameraConfiguration.CameraNeedMoving = true;
             ZoomState.LastZoomTime = Time.time;
@@ -332,8 +330,8 @@ namespace QM_CameraPanAndZoom
 
         private static void CreateZoomLevelsArray()
         {
-            //_defaultZoomIndex = gameCamera._defaultZoomIndex;
-            //_zoomLevels = gameCamera._zoomLevels; // default 6
+            //_defaultZoomIndex = dungeonGameMode.GameCamera._defaultZoomIndex;
+            //_zoomLevels = dungeonGameMode.GameCamera._zoomLevels; // default 6
             //_lastZoom = 3;
 
             // When dungeon starts it remembers last settings if dungeon was started before
@@ -392,28 +390,28 @@ namespace QM_CameraPanAndZoom
         {
             Plugin.Logger.Log($"Updating gamecamera zoom vars");
 
-            gameCamera._zoomLevels = newArray;
-            Plugin.Logger.Log($"Updated: gameCamera._zoomLevels");
+            dungeonGameMode.GameCamera._zoomLevels = newArray;
+            Plugin.Logger.Log($"Updated: dungeonGameMode.GameCamera._zoomLevels");
 
-            gameCamera._defaultZoomIndex = centralIndex;
-            Plugin.Logger.Log($"Updated: gameCamera._defaultZoomIndex");
+            dungeonGameMode.GameCamera._defaultZoomIndex = centralIndex;
+            Plugin.Logger.Log($"Updated: dungeonGameMode.GameCamera._defaultZoomIndex");
 
-            gameCamera._currentZoomIndex = centralIndex;
-            Plugin.Logger.Log($"Updated: gameCamera._currentZoomIndex");
+            dungeonGameMode.GameCamera._currentZoomIndex = centralIndex;
+            Plugin.Logger.Log($"Updated: dungeonGameMode.GameCamera._currentZoomIndex");
 
             if (CameraState.LastZoom > 0) // We need to update our camera last zoom
             {
                 Plugin.Logger.Log($"_lastZoom > 0)");
 
-                if (CameraState.LastZoom < gameCamera._zoomLevels.Length) // We within of array bounds
+                if (CameraState.LastZoom < dungeonGameMode.GameCamera._zoomLevels.Length) // We within of array bounds
                 {
-                    Plugin.Logger.Log($"_lastZoom < gameCamera._zoomLevels.Length");
-                    CameraState.LastZoom = gameCamera._defaultZoomIndex;
-                    GameCamera._lastZoom = gameCamera._defaultZoomIndex;
+                    Plugin.Logger.Log($"_lastZoom < dungeonGameMode.GameCamera._zoomLevels.Length");
+                    CameraState.LastZoom = dungeonGameMode.GameCamera._defaultZoomIndex;
+                    GameCamera._lastZoom = dungeonGameMode.GameCamera._defaultZoomIndex;
                 }
                 else
                 {
-                    Plugin.Logger.Log($"_lastZoom >= gameCamera._zoomLevels.Length");
+                    Plugin.Logger.Log($"_lastZoom >= dungeonGameMode.GameCamera._zoomLevels.Length");
                     CameraState.LastZoom = -1;
                 }
 
@@ -533,21 +531,19 @@ namespace QM_CameraPanAndZoom
         {
             if (ZoomConfiguration.AlternativeMode)
             {
-                gameCamera._pixelPerfectCamera.assetsPPU = (int)(ZoomState.NewPPU == 0 ? ZoomConfiguration.PpuDefault : ZoomState.NewPPU);
+                dungeonGameMode.GameCamera._pixelPerfectCamera.assetsPPU = (int)(ZoomState.NewPPU == 0 ? ZoomConfiguration.PpuDefault : ZoomState.NewPPU);
             }
             else
             {
                 // Update our zoom PPU
-                Plugin.Logger.Log($"updatnig pixelPerfectCamera.assetsPPU {gameCamera._zoomLevels[GameCamera._lastZoom]}");
-                gameCamera._pixelPerfectCamera.assetsPPU = gameCamera._zoomLevels[GameCamera._lastZoom];
+                Plugin.Logger.Log($"updatnig pixelPerfectCamera.assetsPPU {dungeonGameMode.GameCamera._zoomLevels[GameCamera._lastZoom]}");
+                dungeonGameMode.GameCamera._pixelPerfectCamera.assetsPPU = dungeonGameMode.GameCamera._zoomLevels[GameCamera._lastZoom];
             }
         }
 
         private static void FindGameObjects()
         {
-            dungeonGameMode = GameObject.FindObjectOfType<DungeonGameMode>(true);
-            gameCamera = dungeonGameMode._camera;
-            camera = dungeonGameMode._camera.GetComponent<Camera>();
+            dungeonGameMode = GameObject.FindObjectOfType<DungeonGameMode>(false);
         }
 
         private static void HandleCameraMovement()
@@ -602,14 +598,14 @@ namespace QM_CameraPanAndZoom
                 if (ModConfiguration.ModZoomToCursor)
                 {
                     // Store current camera position before moving
-                    Vector3 currentCameraPos = gameCamera.transform.position;
+                    Vector3 currentCameraPos = dungeonGameMode.GameCamera.transform.position;
                     CameraConfiguration.StoredCameraPosition = currentCameraPos;
                     CameraState.LastCameraPositionChangeTime = Time.time;
 
                     CursorState.MouseWorldPosBefore = MouseScreenToWorldPoint();
 
                     // Predict where mouse will be after zoom
-                    CursorState.MouseWorldPosAfter = ZoomConfiguration.AlternativeMode ? PredictMouseWorldPositionAfterZoom(ZoomState.NewPPU) : PredictMouseWorldPositionAfterZoom(gameCamera._zoomLevels[gameCamera._currentZoomIndex]);
+                    CursorState.MouseWorldPosAfter = ZoomConfiguration.AlternativeMode ? PredictMouseWorldPositionAfterZoom(ZoomState.NewPPU) : PredictMouseWorldPositionAfterZoom(dungeonGameMode.GameCamera._zoomLevels[dungeonGameMode.GameCamera._currentZoomIndex]);
 
                     // Calculate the difference - this is how much the world point under cursor will shift
                     Vector3 worldShift = CursorState.MouseWorldPosAfter - CursorState.MouseWorldPosBefore;
@@ -623,11 +619,11 @@ namespace QM_CameraPanAndZoom
                     Plugin.Logger.Log($"Target camera pos: {targetCameraPos}");
 
                     // Move camera to compensate for the zoom shift
-                    gameCamera.MoveCameraToPosition(targetCameraPos, CameraConfiguration.CameraMoveSpeed);
+                    dungeonGameMode.GameCamera.MoveCameraToPosition(targetCameraPos, CameraConfiguration.CameraMoveSpeed);
                 }
 
                 // Set camera mode if needed
-                gameCamera.SetCameraMode(CameraMode.BorderMove);
+                dungeonGameMode.GameCamera.SetCameraMode(CameraMode.BorderMove);
                 CameraConfiguration.CameraNeedMoving = false;
                 CameraState.CooldownInProgress = true;
 
@@ -649,13 +645,13 @@ namespace QM_CameraPanAndZoom
 
                 // Interpolate PPU value
                 float temporaryPPU = Mathf.Lerp(ZoomState.OldPPU, ZoomState.NewPPU, smoothProgress);
-                gameCamera._pixelPerfectCamera.assetsPPU = (int)temporaryPPU;
+                dungeonGameMode.GameCamera._pixelPerfectCamera.assetsPPU = (int)temporaryPPU;
 
                 // Check if zoom animation is complete
                 if (progress >= 1f)
                 {
                     // Ensure final PPU is exactly the target value
-                    gameCamera._pixelPerfectCamera.assetsPPU = (int)ZoomState.NewPPU;
+                    dungeonGameMode.GameCamera._pixelPerfectCamera.assetsPPU = (int)ZoomState.NewPPU;
                     ZoomState.IsZooming = false;
                     Plugin.Logger.Log($"Smooth zoom complete: {ZoomState.OldPPU} -> {ZoomState.NewPPU}");
                 }
@@ -670,7 +666,7 @@ namespace QM_CameraPanAndZoom
             Vector3 mouseScreenPos = Input.mousePosition;
 
             // Convert mouse screen position to world coordinates at current zoom level
-            return camera.ScreenToWorldPoint(new Vector3(mouseScreenPos.x, mouseScreenPos.y, camera.nearClipPlane));
+            return dungeonGameMode.GameCamera.Camera.ScreenToWorldPoint(new Vector3(mouseScreenPos.x, mouseScreenPos.y, dungeonGameMode.GameCamera.Camera.nearClipPlane));
         }
 
         private static bool CanSmoothZoom()
@@ -685,7 +681,7 @@ namespace QM_CameraPanAndZoom
             else
             {
                 // No significant change, just set the value directly
-                gameCamera._pixelPerfectCamera.assetsPPU = (int)ZoomState.NewPPU;
+                dungeonGameMode.GameCamera._pixelPerfectCamera.assetsPPU = (int)ZoomState.NewPPU;
                 Plugin.Logger.Log($"Starting smooth zoom: No significant change, setting the value directly {ZoomState.OldPPU} -> {ZoomState.NewPPU}");
                 return false;
             }
@@ -694,7 +690,6 @@ namespace QM_CameraPanAndZoom
         private static void HandleCameraPanning()
         {
             if (dungeonGameMode == null) return;
-            if (gameCamera == null) return;
 
             // Check for pan input based on config setting
             bool panInputPressed = IsPanButtonPressed();
@@ -717,7 +712,7 @@ namespace QM_CameraPanAndZoom
                     if (mouseDelta.magnitude > 0.1f) // Only pan if there's meaningful movement
                     {
                         // Convert mouse delta to world space movement
-                        Camera camera = gameCamera.Camera;
+                        Camera camera = dungeonGameMode.GameCamera.Camera;
 
                         // Calculate world space movement based on current zoom level
                         float worldUnitsPerPixel = camera.orthographicSize * 2f / Screen.height;
@@ -726,16 +721,16 @@ namespace QM_CameraPanAndZoom
                                                         0);
 
                         // Apply the movement to camera
-                        Vector3 currentCameraPos = gameCamera.transform.position;
+                        Vector3 currentCameraPos = dungeonGameMode.GameCamera.transform.position;
                         Vector3 targetCameraPos = currentCameraPos + worldDelta;
 
                         Plugin.Logger.Log($"Panning camera from {currentCameraPos} to {targetCameraPos} (delta: {worldDelta}, sensitivity: {PanState.Sensitivity})");
 
                         // Move camera immediately for responsive panning
-                        gameCamera.MoveCameraToPosition(targetCameraPos, 0f);
+                        dungeonGameMode.GameCamera.MoveCameraToPosition(targetCameraPos, 0f);
 
                         // Set camera mode for panning
-                        gameCamera.SetCameraMode(CameraMode.BorderMove);
+                        dungeonGameMode.GameCamera.SetCameraMode(CameraMode.BorderMove);
                     }
 
                     PanState.LastMousePosition = currentMousePosition;
@@ -761,28 +756,28 @@ namespace QM_CameraPanAndZoom
             Vector3 mouseScreenPos = Input.mousePosition;
 
             // Calculate the scale factor between old and new zoom
-            float zoomScaleFactor = gameCamera._pixelPerfectCamera.assetsPPU / ZoomState.NewPPU;
+            float zoomScaleFactor = dungeonGameMode.GameCamera._pixelPerfectCamera.assetsPPU / ZoomState.NewPPU;
 
             // Get current camera orthographic size
-            float currentOrthoSize = camera.orthographicSize;
+            float currentOrthoSize = dungeonGameMode.GameCamera.Camera.orthographicSize;
 
             // Calculate what the new orthographic size will be
             float newOrthoSize = currentOrthoSize * zoomScaleFactor;
 
             // Convert mouse screen position to world coordinates using predicted orthographic size
             float halfHeight = newOrthoSize;
-            float halfWidth = halfHeight * camera.aspect;
+            float halfWidth = halfHeight * dungeonGameMode.GameCamera.Camera.aspect;
 
             // Convert screen coordinates to normalized coordinates (0-1)
             float normalizedX = mouseScreenPos.x / Screen.width;
             float normalizedY = mouseScreenPos.y / Screen.height;
 
             // Convert to world coordinates relative to camera position
-            Vector3 cameraPos = camera.transform.position;
+            Vector3 cameraPos = dungeonGameMode.GameCamera.Camera.transform.position;
             float worldX = cameraPos.x + (normalizedX - 0.5f) * 2f * halfWidth;
             float worldY = cameraPos.y + (normalizedY - 0.5f) * 2f * halfHeight;
 
-            return new Vector3(worldX, worldY, camera.nearClipPlane);
+            return new Vector3(worldX, worldY, dungeonGameMode.GameCamera.Camera.nearClipPlane);
         }
 
         private static bool IsPanButtonPressed()
