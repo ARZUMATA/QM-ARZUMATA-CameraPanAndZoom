@@ -51,3 +51,7 @@ Thanks to NBK_RedSpy, Crynano and all the people who make their code open source
 ## 1.1 (aca15ad)
 * Add: Option to zoom to cursor mode
 * Fix: Panning wasn't working if zoom was disabled
+
+## 1.1.1 (9e3e95b)
+- Fixed zoom level not persisting between dungeon floors
+- Fixed camera panning breaking when returning to a previous floor
