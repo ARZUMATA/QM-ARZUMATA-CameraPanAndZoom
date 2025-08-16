@@ -107,9 +107,6 @@ namespace QM_CameraPanAndZoom
         [Hook(ModHookType.DungeonFinished)]
         public static void DungeonFinished(IModContext context)
         {
-            ModConfiguration.ModZoomTweakEnabled = false;
-            ModConfiguration.ModZoomToCursor = false;
-            ModConfiguration.ModPanningEnabled = false;
             ModConfiguration.IsInitialized = false;
             dungeonGameMode = null;
             GameCamera._lastZoom = -1; // We need to reset last zoom as new camera will not have our new array.
@@ -224,38 +221,31 @@ namespace QM_CameraPanAndZoom
             // Apply zoom index change
             dungeonGameMode.GameCamera._currentZoomIndex = newZoomIndex;
             GameCamera._lastZoom = dungeonGameMode.GameCamera._currentZoomIndex;
+            CameraState.LastZoom = GameCamera._lastZoom;
         }
 
         [Hook(ModHookType.DungeonUpdateBeforeGameLoop)]
         public static void DungeonUpdateBeforeGameLoop(IModContext context)
         {
-            ModConfiguration.ModZoomTweakEnabled = Plugin.Config.ZoomTweakEnabled;
-            ModConfiguration.ModPanningEnabled = Plugin.Config.PanningEnabled;
-            ModConfiguration.ModZoomToCursor = Plugin.Config.ZoomToCursor;
+            //if (CameraState.LastZoom != GameCamera._lastZoom)
+            //{
+            //    if (CameraState.LastZoom > GameCamera._lastZoom)
+            //    {
+            //        // Zoom in
+            //        //cameraNeedMoving = true;
+            //    }
 
-            if (CameraState.LastZoom != GameCamera._lastZoom)
-            {
-                if (CameraState.LastZoom > GameCamera._lastZoom)
-                {
-                    // Zoom in
-                    //cameraNeedMoving = true;
-                }
-
-                CameraState.LastZoom = GameCamera._lastZoom;
-            }
+            //    CameraState.LastZoom = GameCamera._lastZoom;
+            //}
 
             Initialize();
 
-            if (ModConfiguration.ModPanningEnabled)
-            {
-                HandleCameraPanning();
-            }
+            HandleCameraPanning();
 
             if (!ModConfiguration.ModZoomTweakEnabled)
             {
                 return;
             }
-
 
             HandleCameraMovement();
         }
@@ -330,45 +320,6 @@ namespace QM_CameraPanAndZoom
 
         private static void CreateZoomLevelsArray()
         {
-            //_defaultZoomIndex = dungeonGameMode.GameCamera._defaultZoomIndex;
-            //_zoomLevels = dungeonGameMode.GameCamera._zoomLevels; // default 6
-            //_lastZoom = 3;
-
-            // When dungeon starts it remembers last settings if dungeon was started before
-            // Fresh game launch settings as follows:
-            // _defaultZoomIndex 3
-            // _currentZoomIndex 3
-            // _lastZoom 3
-
-            // GameCamera._pixelPerfectCamera
-            // UnityEngine.Experimental.Rendering.Universal.PixelPerfectCamera
-            // PixelPerfectCamera.m_AssetsPPU 64 // default zoom 3 idk why didnt check
-            // PixelPerfectCamera.pixelRatio 6
-
-            // _zoomLevels 6
-            // _zoomLevels level 78 ? max zoom in 
-            // _zoomLevels level 76
-            // _zoomLevels level 70
-            // _zoomLevels level 64
-            // _zoomLevels level 58
-            // _zoomLevels level 50 ? max zoom out
-
-            // zoomin: index--
-            // zoomout: index++
-
-
-            //var fieldInfo = typeof(GameCamera).GetField("_zoomLevels", BindingFlags.NonPublic | BindingFlags.Instance);
-            //int[] array = (int[])fieldInfo.GetValue(gameCamera);
-            //int[] newArray = new int[11];
-            //Array.Copy(array, newArray, 6);
-            //int lastZoomLevel = array[5];
-            //int j = 5;
-            //for (int i = 1; i <= 5; i++)
-            //{
-            //    newArray[j + i] = lastZoomLevel - (i * 8);
-            //}
-            //fieldInfo.SetValue(gameCamera, newArray);
-
             var newArray = new int[Plugin.Config.ZoomOutSteps + Plugin.Config.ZoomInSteps + 1]; // 5 + 5 = 1 = 11
             Plugin.Logger.Log($"newArray with len: {newArray.Length}");
 
@@ -399,36 +350,36 @@ namespace QM_CameraPanAndZoom
             dungeonGameMode.GameCamera._currentZoomIndex = centralIndex;
             Plugin.Logger.Log($"Updated: dungeonGameMode.GameCamera._currentZoomIndex");
 
-            if (CameraState.LastZoom > 0) // We need to update our camera last zoom
+            if (CameraState.LastZoom >= 0) // We need to update our camera last zoom
             {
-                Plugin.Logger.Log($"_lastZoom > 0)");
+                Plugin.Logger.Log($"CameraState.LastZoom > 0");
 
                 if (CameraState.LastZoom < dungeonGameMode.GameCamera._zoomLevels.Length) // We within of array bounds
                 {
-                    Plugin.Logger.Log($"_lastZoom < dungeonGameMode.GameCamera._zoomLevels.Length");
-                    CameraState.LastZoom = dungeonGameMode.GameCamera._defaultZoomIndex;
-                    GameCamera._lastZoom = dungeonGameMode.GameCamera._defaultZoomIndex;
+                    Plugin.Logger.Log($"CameraState.LastZoom < dungeonGameMode.GameCamera._zoomLevels.Length");
+                    dungeonGameMode.GameCamera._currentZoomIndex = CameraState.LastZoom;
+                    GameCamera._lastZoom = CameraState.LastZoom;
                 }
                 else
                 {
-                    Plugin.Logger.Log($"_lastZoom >= dungeonGameMode.GameCamera._zoomLevels.Length");
-                    CameraState.LastZoom = -1;
+                    CameraState.LastZoom = centralIndex;
+                    dungeonGameMode.GameCamera._currentZoomIndex = centralIndex;
+                    GameCamera._lastZoom = centralIndex;
                 }
 
-                if (GameCamera._lastZoom > 0) // We got some camera zoom saved
-                {
-                    Plugin.Logger.Log($"GameCamera._lastZoom > 0");
-                    CameraState.LastZoom = GameCamera._lastZoom;
-                }
-                else
-                {
-                    Plugin.Logger.Log($"GameCamera._lastZoom > 0 ELSE");
-                    // Set new lastzoom and currend zoom
-
-                }
+                return;
             }
+           
+            if (GameCamera._lastZoom == -1 || CameraState.LastZoom == -1)
+            {
+                // Need reset to default index.
+                Plugin.Logger.Log($"GameCamera and CameraState LastZoom == -1. Need reset to central Index: {centralIndex}");
 
-            Plugin.Logger.Log($"_lastZoom {CameraState.LastZoom}");
+                CameraState.LastZoom = centralIndex;
+                dungeonGameMode.GameCamera._currentZoomIndex = centralIndex;
+                GameCamera._lastZoom = centralIndex;
+                return;
+            }
         }
 
         private static void FillZoomLevelsArray(int[] newArray, int centralIndex)
@@ -480,6 +431,10 @@ namespace QM_CameraPanAndZoom
         {
             if (!ModConfiguration.IsInitialized)
             {
+                ModConfiguration.ModZoomTweakEnabled = Plugin.Config.ZoomTweakEnabled;
+                ModConfiguration.ModPanningEnabled = Plugin.Config.PanningEnabled;
+                ModConfiguration.ModZoomToCursor = Plugin.Config.ZoomToCursor;
+
                 try
                 {
                     FindGameObjects();
@@ -689,7 +644,10 @@ namespace QM_CameraPanAndZoom
 
         private static void HandleCameraPanning()
         {
-            if (dungeonGameMode == null) return;
+            if (!ModConfiguration.ModPanningEnabled | dungeonGameMode == null)
+            {
+                return;
+            }
 
             // Check for pan input based on config setting
             bool panInputPressed = IsPanButtonPressed();
