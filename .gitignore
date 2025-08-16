@@ -366,4 +366,7 @@ MigrationBackup/
 FodyWeavers.xsd
 /SteamMod
 
-QM_CameraZoomTweaker/
+/QM_*
+Steam*.txt
+/.config
+/.continue
