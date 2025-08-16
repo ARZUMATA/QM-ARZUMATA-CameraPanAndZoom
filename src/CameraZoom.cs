@@ -220,8 +220,8 @@ namespace QM_CameraPanAndZoom
 
             // Apply zoom index change
             dungeonGameMode.GameCamera._currentZoomIndex = newZoomIndex;
-            GameCamera._lastZoom = dungeonGameMode.GameCamera._currentZoomIndex;
-            CameraState.LastZoom = GameCamera._lastZoom;
+            GameCamera._lastZoom = newZoomIndex;
+            CameraState.LastZoom = newZoomIndex;
         }
 
         [Hook(ModHookType.DungeonUpdateBeforeGameLoop)]
@@ -369,7 +369,7 @@ namespace QM_CameraPanAndZoom
 
                 return;
             }
-           
+
             if (GameCamera._lastZoom == -1 || CameraState.LastZoom == -1)
             {
                 // Need reset to default index.
@@ -515,34 +515,36 @@ namespace QM_CameraPanAndZoom
 
         private static void HandleMovementCooldown()
         {
-            if (CameraState.CooldownInProgress)
+            if (!CameraState.CooldownInProgress)
             {
-                // Check current camera position after movement command
-                Vector3 currentPos = dungeonGameMode._camera.transform.position;
+                return;
+            }
 
-                // Check if camera position has changed since last frame
-                if (Vector3.Distance(currentPos, CameraConfiguration.StoredCameraPosition) > CameraConfiguration.CAMERA_POSITION_TOLERANCE)
-                {
-                    // Camera is still moving, update stored position and time
-                    CameraConfiguration.StoredCameraPosition = currentPos;
-                    CameraState.LastCameraPositionChangeTime = Time.time;
-                    Plugin.Logger.Log($"Camera still moving - Current pos: {currentPos}");
-                }
-                else
-                {
-                    Plugin.Logger.Log($"Camera not moving - Current pos: {currentPos}");
-                }
+            // Check current camera position after movement command
+            Vector3 currentPos = dungeonGameMode._camera.transform.position;
 
-                // Check if we can stop camera movement handling
-                bool cooldownComplete = Time.time - ZoomState.LastZoomTime > ZoomConfiguration.ZOOM_COOLDOWN;
-                bool cameraStoppedMoving = Time.time - CameraState.LastCameraPositionChangeTime > CameraConfiguration.CAMERA_STOPPED_THRESHOLD;
-                bool zoomComplete = !ZoomState.IsZooming; // Also wait for zoom to complete
+            // Check if camera position has changed since last frame
+            if (Vector3.Distance(currentPos, CameraConfiguration.StoredCameraPosition) > CameraConfiguration.CAMERA_POSITION_TOLERANCE)
+            {
+                // Camera is still moving, update stored position and time
+                CameraConfiguration.StoredCameraPosition = currentPos;
+                CameraState.LastCameraPositionChangeTime = Time.time;
+                Plugin.Logger.Log($"Camera still moving - Current pos: {currentPos}");
+            }
+            else
+            {
+                Plugin.Logger.Log($"Camera not moving - Current pos: {currentPos}");
+            }
 
-                if (cooldownComplete && cameraStoppedMoving && zoomComplete)
-                {
-                    Plugin.Logger.Log($"Camera movement complete - Cooldown: {cooldownComplete}, Camera stopped: {cameraStoppedMoving}, Zoom complete: {zoomComplete}");
-                    CameraState.CooldownInProgress = false;
-                }
+            // Check if we can stop camera movement handling
+            bool cooldownComplete = Time.time - ZoomState.LastZoomTime > ZoomConfiguration.ZOOM_COOLDOWN;
+            bool cameraStoppedMoving = Time.time - CameraState.LastCameraPositionChangeTime > CameraConfiguration.CAMERA_STOPPED_THRESHOLD;
+            bool zoomComplete = !ZoomState.IsZooming; // Also wait for zoom to complete
+
+            if (cooldownComplete && cameraStoppedMoving && zoomComplete)
+            {
+                Plugin.Logger.Log($"Camera movement complete - Cooldown: {cooldownComplete}, Camera stopped: {cameraStoppedMoving}, Zoom complete: {zoomComplete}");
+                CameraState.CooldownInProgress = false;
             }
         }
 
@@ -651,6 +653,8 @@ namespace QM_CameraPanAndZoom
 
             // Check for pan input based on config setting
             bool panInputPressed = IsPanButtonPressed();
+            Camera camera = dungeonGameMode.GameCamera.Camera;
+            Vector3 currentMousePosition = Input.mousePosition;
 
             if (panInputPressed)
             {
@@ -664,13 +668,10 @@ namespace QM_CameraPanAndZoom
                 else
                 {
                     // Continue panning
-                    Vector3 currentMousePosition = Input.mousePosition;
                     Vector3 mouseDelta = currentMousePosition - PanState.LastMousePosition;
 
                     if (mouseDelta.magnitude > 0.1f) // Only pan if there's meaningful movement
                     {
-                        // Convert mouse delta to world space movement
-                        Camera camera = dungeonGameMode.GameCamera.Camera;
 
                         // Calculate world space movement based on current zoom level
                         float worldUnitsPerPixel = camera.orthographicSize * 2f / Screen.height;
@@ -679,10 +680,9 @@ namespace QM_CameraPanAndZoom
                                                         0);
 
                         // Apply the movement to camera
-                        Vector3 currentCameraPos = dungeonGameMode.GameCamera.transform.position;
-                        Vector3 targetCameraPos = currentCameraPos + worldDelta;
+                        Vector3 targetCameraPos = dungeonGameMode.GameCamera.transform.position + worldDelta;
 
-                        Plugin.Logger.Log($"Panning camera from {currentCameraPos} to {targetCameraPos} (delta: {worldDelta}, sensitivity: {PanState.Sensitivity})");
+                        Plugin.Logger.Log($"Panning camera from {dungeonGameMode.GameCamera.transform.position} to {targetCameraPos} (delta: {worldDelta}, sensitivity: {PanState.Sensitivity})");
 
                         // Move camera immediately for responsive panning
                         //dungeonGameMode.GameCamera.MoveCameraToPosition(targetCameraPos, 0f);
@@ -696,14 +696,10 @@ namespace QM_CameraPanAndZoom
                     PanState.LastMousePosition = currentMousePosition;
                 }
             }
-            else
+            else if (PanState.IsPanning)
             {
-                if (PanState.IsPanning)
-                {
-                    // Stop panning
-                    PanState.IsPanning = false;
-                    Plugin.Logger.Log("Stopped camera panning");
-                }
+                PanState.IsPanning = false;
+                Plugin.Logger.Log("Stopped camera panning");
             }
         }
 
