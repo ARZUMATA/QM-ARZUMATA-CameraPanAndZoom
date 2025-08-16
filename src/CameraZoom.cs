@@ -727,7 +727,9 @@ namespace QM_CameraPanAndZoom
                         Plugin.Logger.Log($"Panning camera from {currentCameraPos} to {targetCameraPos} (delta: {worldDelta}, sensitivity: {PanState.Sensitivity})");
 
                         // Move camera immediately for responsive panning
-                        dungeonGameMode.GameCamera.MoveCameraToPosition(targetCameraPos, 0f);
+                        //dungeonGameMode.GameCamera.MoveCameraToPosition(targetCameraPos, 0f);
+                        dungeonGameMode.GameCamera.ForcePosition(targetCameraPos);
+
 
                         // Set camera mode for panning
                         dungeonGameMode.GameCamera.SetCameraMode(CameraMode.BorderMove);
