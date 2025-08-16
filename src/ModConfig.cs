@@ -23,7 +23,22 @@ namespace QM_CameraPanAndZoom
         public bool ZoomTweakEnabled { get; set; } = true;
 
         [JsonIgnore]
+        public bool ZoomToCursor { get; set; } = true;
+
+        [JsonIgnore]
         public bool PanningEnabled { get; set; } = true;
+
+        [JsonIgnore]
+        public string PanButtonInfo1 { get; set; }
+        
+        [JsonIgnore]
+        public string PanButtonInfo2 { get; set; }
+        
+        [JsonIgnore]
+        public string PanButtonInfo3 { get; set; }
+
+        [JsonIgnore]
+        public string PanButtonInfo4 { get; set; }
 
         [JsonIgnore]
         public bool ZoomAlternativeMode { get; set; } = true;
@@ -51,6 +66,18 @@ namespace QM_CameraPanAndZoom
 
         [JsonIgnore]
         public int PanButton { get; set; } = 3;
+
+        [JsonIgnore]
+        public string Date { get; set; }
+
+        [JsonIgnore]
+        public string Commit { get; set; }
+
+        [JsonIgnore]
+        public string About1 { get; set; }
+
+        [JsonIgnore]
+        public string About2 { get; set; }
 
         // MCM Related Start
         //[JsonIgnore]
